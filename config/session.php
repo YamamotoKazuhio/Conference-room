@@ -34,7 +34,8 @@ return [
 
     'lifetime' => (int) env('SESSION_LIFETIME', 120),
 
-    'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
+    // ★ブラウザ（ウィンドウ）を閉じたらセッションを破棄する設定
+    'expire_on_close' => true,
 
     /*
     |--------------------------------------------------------------------------
@@ -129,7 +130,7 @@ return [
 
     'cookie' => env(
         'SESSION_COOKIE',
-        Str::slug((string) env('APP_NAME', 'laravel')).'-session'
+        'conference_room_session' // ★他システムとクッキー名が競合しないよう専用名を指定
     ),
 
     /*

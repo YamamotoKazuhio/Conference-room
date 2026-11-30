@@ -3,9 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Reservation;
 use App\Models\Equipment;
-use Illuminate\Http\Request;
+use App\Models\Reservation;
 
 class ReservationController extends Controller
 {
@@ -15,14 +14,15 @@ class ReservationController extends Controller
     public function destroy($id)
     {
         $reservation = Reservation::findOrFail($id);
-        
-        // 削除対象の備品を取得
+
+        // 削除対象の備品IDを取得して中間テーブルの紐付けを解除
         $equipmentIds = $reservation->equipments->pluck('id');
+        $reservation->equipments()->detach();
         $reservation->delete();
 
-        // 削除後に備品ステータスを戻す処理
+        // 他に紐づく予約が存在しない備品は待機中ステータスへ戻す
         foreach ($equipmentIds as $eqId) {
-            $hasOtherReservation = \App\Models\Reservation::whereHas('equipments', function ($q) use ($eqId) {
+            $hasOtherReservation = Reservation::whereHas('equipments', function ($q) use ($eqId) {
                 $q->where('equipment_id', $eqId);
             })->exists();
 

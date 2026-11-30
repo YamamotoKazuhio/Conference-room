@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Equipment;
 use App\Models\EquipmentType;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 class EquipmentController extends Controller
 {
@@ -27,8 +27,8 @@ class EquipmentController extends Controller
     public function index()
     {
         $equipments = Equipment::with([
-            'type', 
-            'reservations' => function($query) {
+            'type',
+            'reservations' => function ($query) {
                 // 中間テーブルの id と status を取得する設定
                 $query->withPivot('id', 'status')->with(['user', 'meetingRoom']);
             },
@@ -51,6 +51,9 @@ class EquipmentController extends Controller
         $validated = $request->validate([
             'equipment_type_id' => 'required|exists:equipment_types,id',
             'inventory_number' => 'required|string|max:50|unique:equipments,inventory_number',
+            'manufacturer' => 'nullable|string|max:100',
+            'product_number' => 'nullable|string|max:100',
+            'product_name' => 'nullable|string|max:255',
         ]);
 
         Equipment::create($validated);
@@ -70,7 +73,9 @@ class EquipmentController extends Controller
         $validated = $request->validate([
             'equipment_type_id' => 'required|exists:equipment_types,id',
             'inventory_number' => 'required|string|max:50|unique:equipments,inventory_number,' . $id,
-            'is_active' => 'boolean',
+            'manufacturer' => 'nullable|string|max:100',
+            'product_number' => 'nullable|string|max:100',
+            'product_name' => 'nullable|string|max:255',
         ]);
 
         $equipment->update($validated);
@@ -86,7 +91,7 @@ class EquipmentController extends Controller
         $this->authorizeAdmin();
 
         $equipment = Equipment::findOrFail($id);
-        
+
         // 予約と紐付いている場合は削除を制限
         if ($equipment->reservations()->exists()) {
             return back()->withErrors(['error' => '予約データと紐付いているため削除できません。']);

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\MeetingRoom; // ※モデル名はプロジェクトに合わせて確認してください
+use App\Models\MeetingRoom;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -13,7 +13,7 @@ class RoomController extends Controller
     public function index()
     {
         return Inertia::render('Admin/Rooms', [
-            'rooms' => MeetingRoom::all()
+            'rooms' => MeetingRoom::orderBy('id')->get(),
         ]);
     }
 
@@ -21,9 +21,14 @@ class RoomController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'capacity' => 'nullable|integer',
+            'name' => 'required|string|max:100',
+            'security_level' => 'nullable|string|max:50',
+            'area' => 'nullable|string|max:100',
+            'department' => 'nullable|string|max:100',
+            'capacity' => 'nullable|integer|min:0',
         ]);
+
+        $validated['capacity'] = $validated['capacity'] ?? 0;
 
         MeetingRoom::create($validated);
 
@@ -34,9 +39,14 @@ class RoomController extends Controller
     public function update(Request $request, MeetingRoom $room)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'capacity' => 'nullable|integer',
+            'name' => 'required|string|max:100',
+            'security_level' => 'nullable|string|max:50',
+            'area' => 'nullable|string|max:100',
+            'department' => 'nullable|string|max:100',
+            'capacity' => 'nullable|integer|min:0',
         ]);
+
+        $validated['capacity'] = $validated['capacity'] ?? 0;
 
         $room->update($validated);
 

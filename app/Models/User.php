@@ -14,14 +14,24 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
+     * 親サイト（社内ポータル）のDB接続を指定
+     */
+    protected $connection = 'portal';
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>
      */
     protected $fillable = [
         'name',
+        'full_name',
+        'employee_number',
+        'department',
+        'role',
         'email',
         'password',
+        'is_admin',
     ];
 
     /**
@@ -44,6 +54,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
         ];
     }
 }

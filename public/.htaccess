@@ -4,6 +4,7 @@
     </IfModule>
 
     RewriteEngine On
+        RewriteBase /conference-room/
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

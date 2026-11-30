@@ -3,6 +3,14 @@ import './bootstrap';
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 
+// ★ ブラウザの「戻る」ボタンによるキャッシュからの画面復元（BFcache）を防ぐ
+window.addEventListener('pageshow', (event) => {
+    // event.persisted が true の場合、ブラウザのキャッシュから復元されたことを意味する
+    if (event.persisted) {
+        window.location.reload();
+    }
+});
+
 createInertiaApp({
     resolve: name => {
         // Pages配下のすべての.jsxファイルを再帰的に検索する設定

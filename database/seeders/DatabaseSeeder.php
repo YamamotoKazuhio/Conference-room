@@ -15,8 +15,8 @@ class DatabaseSeeder extends Seeder
 
         // 2. 備品管理用のシーダーを実行
         $this->call([
-            UserSeeder::class,
-            EquipmentTypeSeeder::class,
+            //UserSeeder::class,
+            //EquipmentTypeSeeder::class,
             EquipmentSeeder::class,
             MeetingRoomSeeder::class,
         ]);

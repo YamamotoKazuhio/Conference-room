@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { router, usePage, Head } from '@inertiajs/react';
+import { format } from 'date-fns';
 
 export default function DashboardWeek({ reservations = [], rooms = [], weekDays = [], startOfWeek, holidays = {}, unavailable = [] }) {
     const { auth } = usePage().props;
@@ -13,6 +14,24 @@ export default function DashboardWeek({ reservations = [], rooms = [], weekDays 
         start_time: '09:00',
         end_time: '10:00',
     });
+
+    // サブディレクトリ環境を動的に判定するベースパス
+    const currentSubdirBase = (() => {
+        const pathname = window.location.pathname;
+        const segments = pathname.split('/').filter(Boolean);
+        if (segments.length > 0 && segments[0] === 'conference-room') {
+            return `${window.location.origin}/conference-room`;
+        }
+        return window.location.origin;
+    })();
+
+    // 今日（YYYY-MM-DD）の文字列を取得
+    const todayStr = format(new Date(), "yyyy-MM-dd");
+
+    // 過去日かどうかの判定
+    const isPastDate = (dateStr) => {
+        return dateStr < todayStr;
+    };
 
     // 予約不可期間かどうかの判定ロジック
     const isDayUnavailable = (dateStr) => {
@@ -33,7 +52,7 @@ export default function DashboardWeek({ reservations = [], rooms = [], weekDays 
     // カレンダーに戻る際に年月を保持する処理
     const handleBackToCalendar = () => {
         const yyyyMM = `${currentWeekStart.getFullYear()}-${String(currentWeekStart.getMonth() + 1).padStart(2, '0')}`;
-        router.get('/dashboard', { month: yyyyMM });
+        router.get(`${currentSubdirBase}/dashboard`, { month: yyyyMM });
     };
 
     const checkIsRestDay = (dateStr) => {
@@ -58,7 +77,7 @@ export default function DashboardWeek({ reservations = [], rooms = [], weekDays 
     };
 
     const handleCellClick = (roomId, dateStr, timeStr) => {
-        if (checkIsRestDay(dateStr) || isDayUnavailable(dateStr) || timeStr === '12:00') return;
+        if (isPastDate(dateStr) || checkIsRestDay(dateStr) || isDayUnavailable(dateStr) || timeStr === '12:00') return;
 
         const existingRes = findReservation(roomId, dateStr, timeStr);
         if (existingRes) {
@@ -92,15 +111,15 @@ export default function DashboardWeek({ reservations = [], rooms = [], weekDays 
     const handleSave = (e) => {
         e.preventDefault();
         if (formData.id) {
-            router.put(`/reservations/${formData.id}`, formData, { onSuccess: () => setShowModal(false) });
+            router.put(`${currentSubdirBase}/reservations/${formData.id}`, formData, { onSuccess: () => setShowModal(false) });
         } else {
-            router.post('/reservations', formData, { onSuccess: () => setShowModal(false) });
+            router.post(`${currentSubdirBase}/reservations`, formData, { onSuccess: () => setShowModal(false) });
         }
     };
 
     const handleDelete = () => {
         if (confirm('この予約を削除してもよろしいですか？')) {
-            router.delete(`/reservations/${formData.id}`, { onSuccess: () => setShowModal(false) });
+            router.delete(`${currentSubdirBase}/reservations/${formData.id}`, { onSuccess: () => setShowModal(false) });
         }
     };
 
@@ -109,7 +128,7 @@ export default function DashboardWeek({ reservations = [], rooms = [], weekDays 
         const y = targetDate.getFullYear();
         const m = String(targetDate.getMonth() + 1).padStart(2, '0');
         const d = String(targetDate.getDate()).padStart(2, '0');
-        router.get('/dashboard/week/' + `${y}-${m}-${d}`);
+        router.get(`${currentSubdirBase}/dashboard/week/${y}-${m}-${d}`);
     };
 
     const formatWeekRange = () => {
@@ -154,17 +173,21 @@ export default function DashboardWeek({ reservations = [], rooms = [], weekDays 
                     const day = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
                     const holidayName = holidays ? holidays[dateStr] : null;
                     const wDay = day.getDay();
-                    const isRest = checkIsRestDay(dateStr) || isDayUnavailable(dateStr);
+                    const isPast = isPastDate(dateStr);
+                    const isRest = isPast || checkIsRestDay(dateStr) || isDayUnavailable(dateStr);
 
                     let titleBgClass = "bg-gray-50 text-gray-800";
-                    if (isDayUnavailable(dateStr)) titleBgClass = "bg-gray-200 text-gray-600 border-l-4 border-gray-400";
+                    if (isPast) titleBgClass = "bg-gray-200 text-gray-500 border-l-4 border-gray-400";
+                    else if (isDayUnavailable(dateStr)) titleBgClass = "bg-gray-200 text-gray-600 border-l-4 border-gray-400";
                     else if (holidayName || wDay === 0) titleBgClass = "bg-red-50 text-red-600 border-l-4 border-red-500";
                     else if (wDay === 6) titleBgClass = "bg-blue-50 text-blue-600 border-l-4 border-blue-500";
 
                     return (
                         <div key={dateStr} className="border-b pb-6 last:border-0 last:pb-0">
                             <h3 className={`font-bold text-base mb-3 p-2 rounded px-3 flex items-center justify-between ${titleBgClass}`}>
-                                <span>{formatDayLabel(dateStr)} ({weekJa[wDay]}) {isDayUnavailable(dateStr) && '(予約受付停止日)'}</span>
+                                <span>
+                                    {formatDayLabel(dateStr)} ({weekJa[wDay]}) {isPast && '(過去日)'} {!isPast && isDayUnavailable(dateStr) && '(予約受付停止日)'}
+                                </span>
                                 {holidayName && <span className="text-xs bg-red-500 text-white px-2 py-0.5 rounded font-bold">{holidayName}</span>}
                             </h3>
 
@@ -183,18 +206,18 @@ export default function DashboardWeek({ reservations = [], rooms = [], weekDays 
                                                 {timeSlots.slice(0, -1).map((time) => {
                                                     const res = findReservation(room.id, dateStr, time);
                                                     const isRestTime = time === '12:00';
-                                                    let cellClass = "border p-2 text-center text-xs cursor-pointer select-none transition h-10 ";
+                                                    let cellClass = "border p-2 text-center text-xs select-none transition h-10 ";
                                                     let cellText = '空き';
 
                                                     if (isRest || isRestTime) {
-                                                        cellClass += "bg-gray-200 text-gray-400 pointer-events-none";
-                                                        cellText = '不可';
+                                                        cellClass += "bg-gray-200 text-gray-400 pointer-events-none cursor-not-allowed";
+                                                        cellText = isPast ? '過去' : '不可';
                                                     } else if (res) {
                                                         const isOwner = auth?.user && auth.user.id === res.user_id;
-                                                        cellClass += (isAdmin || isOwner) ? "bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold" : "bg-red-50 pointer-events-none text-red-400";
+                                                        cellClass += (isAdmin || isOwner) ? "bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold cursor-pointer" : "bg-red-50 pointer-events-none text-red-400";
                                                         cellText = res.title || '予約あり';
                                                     } else {
-                                                        cellClass += "hover:bg-green-50 text-green-600 font-medium";
+                                                        cellClass += "hover:bg-green-50 text-green-600 font-medium cursor-pointer";
                                                     }
                                                     return <td key={time} className={cellClass} onClick={() => handleCellClick(room.id, dateStr, time)}>{cellText}</td>;
                                                 })}

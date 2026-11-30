@@ -7,41 +7,88 @@ export default function ReservationList({ reservations, rooms }) {
     const [formData, setFormData] = useState({});
     const [showModal, setShowModal] = useState(false);
     
-    // 管理者権限の判定
+    // サブディレクトリ環境を動的に判定するベースパス
+    const currentSubdirBase = (() => {
+        const pathname = window.location.pathname;
+        const segments = pathname.split('/').filter(Boolean);
+        if (segments.length > 0 && segments[0] === 'conference-room') {
+            return `${window.location.origin}/conference-room`;
+        }
+        return window.location.origin;
+    })();
+
     const isAdmin = auth?.user?.role === 'admin' || auth?.user?.is_admin === 1 || auth?.user?.is_admin === true;
 
     const handleEdit = (res) => {
-        setFormData(res);
+        setFormData({
+            ...res,
+            // 時間のフォーマットを確実に H:i (例: 09:00) に整形
+            start_time: res.start_time ? res.start_time.substring(0, 5) : '',
+            end_time: res.end_time ? res.end_time.substring(0, 5) : '',
+            equipment_ids: res.equipments ? res.equipments.map(e => e.id) : []
+        });
         setShowModal(true);
     };
 
-    // 保存処理
+    // 保存処理（時間データを H:i 形式に整形して送信）
     const handleSave = (e) => {
         e.preventDefault();
-        router.put(`/reservations/${formData.id}`, formData, { 
-            onSuccess: () => setShowModal(false) 
+        const isEditing = !!formData.id;
+        const url = isEditing 
+            ? `${currentSubdirBase}/reservations/${formData.id}` 
+            : `${currentSubdirBase}/reservations`;
+        
+        const method = isEditing ? 'put' : 'post';
+
+        // 送信データの時間を確実に H:i 形式（5文字）にする
+        const payload = {
+            ...formData,
+            start_time: formData.start_time ? formData.start_time.substring(0, 5) : '',
+            end_time: formData.end_time ? formData.end_time.substring(0, 5) : '',
+        };
+
+        router[method](url, payload, { 
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => {
+                setShowModal(false);
+                setFormData({});
+            },
+            onError: (errors) => {
+                console.error("保存エラー:", errors);
+                alert("保存に失敗しました。入力内容を確認してください。");
+            }
         });
     };
 
     // 削除処理
     const handleDelete = () => {
         if (confirm('この予約を削除してもよろしいですか？')) {
-            router.delete(`/reservations/${formData.id}`, { 
-                onSuccess: () => setShowModal(false) 
+            router.delete(`${currentSubdirBase}/reservations/${formData.id}`, { 
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    setShowModal(false);
+                    setFormData({});
+                },
+                onError: (errors) => {
+                    console.error("削除エラー:", errors);
+                    alert("削除に失敗しました。");
+                }
             });
         }
     };
 
     return (
         <div className="p-6">
-            <Head title="全予約一覧" />
-            <h1 className="text-2xl font-bold mb-6">全予約一覧</h1>
-            <Link 
-                href="/admin/menu" 
+            <Head title="全予約状況一覧" />
+            <h1 className="text-2xl font-bold mb-6">全予約状況一覧</h1>
+            <a 
+                href={`${currentSubdirBase}/admin/menu`} 
                 className="inline-block mb-4 text-indigo-600 hover:text-indigo-800 font-bold"
             >
                 ← 管理者メニューに戻る
-            </Link>
+            </a>
             <table className="w-full bg-white shadow rounded">
                 <thead>
                     <tr className="bg-gray-100">

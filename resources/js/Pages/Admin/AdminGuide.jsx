@@ -1,17 +1,26 @@
 import React from 'react';
-import { Link, Head } from '@inertiajs/react';
+import { Link, Head, usePage } from '@inertiajs/react';
 
 export default function AdminGuide() {
+    const currentSubdirBase = (() => {
+        const pathname = window.location.pathname;
+        const segments = pathname.split('/').filter(Boolean);
+        if (segments.length > 0 && segments[0] === 'conference-room') {
+            return `${window.location.origin}/conference-room`;
+        }
+        return window.location.origin;
+    })();
+
     return (
         <div className="p-8 max-w-4xl mx-auto bg-gray-50 min-h-screen">
             <Head title="管理者用操作ガイド" />
             <h1 className="text-3xl font-bold mb-8 text-indigo-900">管理者用操作ガイド</h1>
-            <Link 
-                href="/admin/menu" 
+            <a 
+                href={`${currentSubdirBase}/admin/menu`} 
                 className="inline-block mb-4 text-indigo-600 hover:text-indigo-800 font-bold"
             >
                 ← 管理者メニューに戻る
-            </Link>
+            </a>
             
             <div className="bg-white p-8 rounded-lg shadow-md space-y-8">
                 <section>

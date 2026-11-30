@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Equipment extends Model
@@ -17,8 +17,11 @@ class Equipment extends Model
     // 必要に応じて将来的に削除してください。
 
     protected $fillable = [
-        'equipment_type_id', 
+        'equipment_type_id',
         'inventory_number',
+        'manufacturer',
+        'product_number',
+        'product_name',
         // 'status' は使用しないため、$fillable から削除しました
     ];
 
@@ -37,8 +40,8 @@ class Equipment extends Model
     public function reservations()
     {
         return $this->belongsToMany(Reservation::class, 'reservation_equipment', 'equipment_id', 'reservation_id')
-                    ->withPivot('status')
-                    ->withTimestamps();
+            ->withPivot('status')
+            ->withTimestamps();
     }
 
     /**

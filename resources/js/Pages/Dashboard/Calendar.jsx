@@ -13,6 +13,16 @@ export default function Calendar({
     unavailable = [],
     dailyUsage = {},
 }) {
+    // サブディレクトリ環境を動的に判定するベースパス
+    const currentSubdirBase = (() => {
+        const pathname = window.location.pathname;
+        const segments = pathname.split('/').filter(Boolean);
+        if (segments.length > 0 && segments[0] === 'conference-room') {
+            return `${window.location.origin}/conference-room`;
+        }
+        return window.location.origin;
+    })();
+
     const currentDate = new Date(currentMonth + "-01");
     const calendarDays = eachDayOfInterval({
         start: startOfWeek(currentDate),
@@ -22,6 +32,9 @@ export default function Calendar({
     const weeks = [];
     for (let i = 0; i < calendarDays.length; i += 7)
         weeks.push(calendarDays.slice(i, i + 7));
+
+    // 今日（YYYY-MM-DD）の文字列を取得
+    const todayStr = format(new Date(), "yyyy-MM-dd");
 
     return (
         <table className="w-full border-collapse bg-white">
@@ -41,11 +54,8 @@ export default function Calendar({
                         <td className="border p-2 text-center">
                             <button
                                 onClick={() => {
-                                    // 関数内で変数を宣言・定義する
                                     const targetDate = format(week[0], "yyyy-MM-dd");
-        
-                                    // そのままこの中で使用する
-                                    router.get(`/dashboard/week/${targetDate}`);
+                                    router.get(`${currentSubdirBase}/dashboard/week/${targetDate}`);
                                 }}
                                 className="text-xs bg-indigo-100 hover:bg-indigo-200 px-2 py-1 rounded"
                             >
@@ -56,29 +66,29 @@ export default function Calendar({
                             const dateStr = format(day, "yyyy-MM-dd");
                             const dayOfWeek = getDay(day);
                             const holidayName = holidays[dateStr];
-                            
-                            // 予約不可期間の判定（ループ内で実行）
-                            const isUnavailable = unavailable.some(u => dateStr >= u.start_date && dateStr <= u.end_date);
-                            
+
+                            // 備品メンテナンス期間（equipment_id が紐づくもの）はカレンダー全体の予約不可から除外
+                            const isUnavailable = Array.isArray(unavailable) && unavailable.some(
+                                (u) => !u.equipment_id && dateStr >= u.start_date && dateStr <= u.end_date
+                            );
+
                             const isSat = dayOfWeek === 6;
                             const isSun = dayOfWeek === 0;
-                            
-                            // 判定条件の更新（土日祝日または予約不可期間はクリック不可）
-                            const isClickable = !isSat && !isSun && !holidayName && !isUnavailable;
+
+                            // 過去日（今日より前の日付）の判定
+                            const isPast = dateStr < todayStr;
+
+                            // 過去日、土日、祝日、予約不可期間のいずれかに該当する場合はクリック不可にする
+                            const isClickable = !isPast && !isSat && !isSun && !holidayName && !isUnavailable;
 
                             const usage = dailyUsage ? (dailyUsage[dateStr] || 0) : 0;
-    
-                            //1.会議室の総数を取得
-                            const totalRooms = rooms.length;
 
-                            // 2. 満室判定の基準を算出（全会議室 × 9時間）
+                            const totalRooms = rooms.length;
                             const fullCapacity = totalRooms * 9;
 
-                            // 3. 判定ロジックを更新
                             let statusText = "";
                             let statusColor = "text-green-600";
 
-                            // 使用時間が満室基準（例: 全会議室が稼働する最大時間）に達しているか
                             if (usage >= fullCapacity) {
                                 statusText = "満室";
                                 statusColor = "text-red-600";
@@ -97,8 +107,9 @@ export default function Calendar({
                                 holidayName || isSun
                                     ? "text-red-500"
                                     : isSat
-                                      ? "text-blue-500"
-                                      : "text-gray-800";                            
+                                    ? "text-blue-500"
+                                    : "text-gray-800";
+
                             return (
                                 <td
                                     key={dateStr}
@@ -109,7 +120,11 @@ export default function Calendar({
                                         if (isClickable) {
                                             setSelectedDate(dateStr);
                                         } else {
-                                            alert("この日は予約できません。");
+                                            if (isPast) {
+                                                alert("過去日は予約できません。");
+                                            } else {
+                                                alert("この日は予約できません。");
+                                            }
                                         }
                                     }}
                                 >
@@ -117,19 +132,24 @@ export default function Calendar({
                                         {format(day, "d")}
                                     </div>
 
-                                    {!isUnavailable && !isSat && !isSun && (
+                                    {/* 過去日の場合は「過去日」ラベルを表示（非クリック時） */}
+                                    {isPast && (
+                                        <div className="text-[10px] text-gray-400 truncate mt-1">
+                                            過去日
+                                        </div>
+                                    )}
+
+                                    {!isPast && !isUnavailable && !isSat && !isSun && (
                                         <div className={`text-[10px] font-bold ${statusColor}`}>
                                             {statusText}
                                         </div>
                                     )}
-                                    {/* 祝日名の表示 */}
                                     {holidayName && (
                                         <div className="text-[10px] text-red-500 truncate mt-1">
                                             {holidayName}
                                         </div>
                                     )}
-                                    {/* 不可期間の表示（必要に応じて） */}
-                                    {isUnavailable && (
+                                    {!isPast && isUnavailable && (
                                         <div className="text-[10px] text-gray-500 truncate mt-1">
                                             予約不可
                                         </div>

@@ -6,12 +6,22 @@ export default function EquipmentMaintenance({ equipment, existingPeriods }) {
         name: '', start_date: '', end_date: '', equipment_id: equipment.id
     });
 
-   const submit = (e) => {
+    // サブディレクトリ環境を動的に判定するベースパス
+    const currentSubdirBase = (() => {
+        const pathname = window.location.pathname;
+        const segments = pathname.split('/').filter(Boolean);
+        if (segments.length > 0 && segments[0] === 'conference-room') {
+            return `${window.location.origin}/conference-room`;
+        }
+        return window.location.origin;
+    })();
+
+    const submit = (e) => {
         e.preventDefault();
         post('/admin/unavailable-periods', {
             onSuccess: () => {
                 alert('メンテナンス期間を登録しました');
-                router.get('/admin/equipments'); // 保存後、確実に備品一覧へ飛ばす
+                router.get(`${currentSubdirBase}/admin/equipments`); // 保存後、確実にサブディレクトリを考慮した備品一覧へ飛ばす
             },
             onError: (errors) => {
                 console.error(errors);
@@ -23,7 +33,11 @@ export default function EquipmentMaintenance({ equipment, existingPeriods }) {
     return (
         <div className="p-6 max-w-4xl mx-auto">
             <Head title={`メンテナンス設定: ${equipment.inventory_number}`} />
-            <Link href="/admin/equipments" className="text-indigo-600">← 備品一覧へ戻る</Link>
+            
+            {/* サブディレクトリを考慮したリンク */}
+            <a href={`${currentSubdirBase}/admin/equipments`} className="text-indigo-600 font-bold">
+                ← 備品一覧へ戻る
+            </a>
             
             <h1 className="text-2xl font-bold my-4">
                 {equipment.type.name} ({equipment.inventory_number}) のメンテナンス設定

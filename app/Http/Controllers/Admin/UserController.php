@@ -10,11 +10,25 @@ use Inertia\Inertia;
 
 class UserController extends Controller
 {
-    // ユーザー一覧表示
+    // ユーザー一覧表示（親サイトDBのusersを参照）
     public function index()
     {
+        $users = User::on('portal')
+            ->select([
+                'id',
+                'employee_number',
+                'name',
+                'full_name',
+                'department',
+                'role',
+                'email',
+                'is_admin',
+            ])
+            ->orderBy('id')
+            ->get();
+
         return Inertia::render('Admin/Users', [
-            'users' => User::all()
+            'users' => $users,
         ]);
     }
 
@@ -23,13 +37,21 @@ class UserController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
+            'full_name' => 'nullable|string|max:255',
+            'employee_number' => 'nullable|string|max:255|unique:portal.users,employee_number',
+            'department' => 'nullable|string|max:255',
+            'role' => 'nullable|string|max:20',
+            'email' => 'required|string|email|max:255|unique:portal.users,email',
             'password' => 'required|string|min:8|confirmed',
             'is_admin' => 'required|boolean',
         ]);
 
-        User::create([
+        User::on('portal')->create([
             'name' => $validated['name'],
+            'full_name' => $validated['full_name'] ?? null,
+            'employee_number' => $validated['employee_number'] ?? null,
+            'department' => $validated['department'] ?? null,
+            'role' => $validated['role'] ?? null,
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'is_admin' => $validated['is_admin'],
@@ -39,11 +61,18 @@ class UserController extends Controller
     }
 
     // 更新処理
-    public function update(Request $request, User $user)
+    public function update(Request $request, $id)
     {
+        $user = User::on('portal')->findOrFail($id);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
+            'full_name' => 'nullable|string|max:255',
+            'employee_number' => 'nullable|string|max:255|unique:portal.users,employee_number,' . $user->id,
+            'department' => 'nullable|string|max:255',
+            'role' => 'nullable|string|max:20',
+            'email' => 'required|string|email|max:255|unique:portal.users,email,' . $user->id,
+            'is_admin' => 'required|boolean',
         ]);
 
         $user->update($validated);
@@ -52,9 +81,11 @@ class UserController extends Controller
     }
 
     // 削除処理
-    public function destroy(User $user)
+    public function destroy($id)
     {
+        $user = User::on('portal')->findOrFail($id);
         $user->delete();
+
         return redirect()->back()->with('message', 'ユーザーを削除しました');
     }
 }
